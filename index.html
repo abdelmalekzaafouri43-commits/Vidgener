@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Générateur Vidéo IA - Réel</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            max-width: 700px;
+            width: 100%;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 20px;
+            font-size: 0.9em;
+        }
+
+        .preview-container {
+            width: 100%;
+            aspect-ratio: 1/1;
+            max-height: 500px;
+            background: #000;
+            border-radius: 15px;
+            overflow: hidden;
+            margin-bottom: 20px;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .preview-container img,
+        .preview-container video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .loading-spinner {
+            width: 50px;
+            height: 50px;
+            border: 5px solid #f0f0f0;
+            border-top: 5px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            position: absolute;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .input-group {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #555;
+        }
+
+        textarea, input[type="text"] {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 16px;
+            font-family: inherit;
+            resize: vertical;
+        }
+
+        textarea:focus, input[type="text"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        button {
+            width: 100%;
+            padding: 15px;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-bottom: 10px;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+        }
+
+        .btn-success {
+            background: #4CAF50;
+            color: white;
+        }
+
+        .btn-outline {
+            background: white;
+            border: 2px solid #667eea;
+            color: #667eea;
+        }
+
+        .status {
+            padding: 10px;
+            border-radius: 8px;
+            text-align: center;
+            margin: 10px 0;
+            display: none;
+        }
+
+        .status.show {
+            display: block;
+        }
+
+        .status-success {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .status-error {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .status-info {
+            background: #d1ecf1;
+            color: #0c5460;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎬 Générateur Vidéo IA</h1>
+        <p class="subtitle">Vraie génération d'images par IA - Gratuit</p>
+
+        <!-- Prévisualisation -->
+        <div class="preview-container" id="previewContainer">
+            <img id="generatedImage" class="hidden">
+            <video id="videoPreview" class="hidden" controls></video>
+            <div id="placeholder">
+                <p style="color: #666;">L'image générée apparaîtra ici</p>
+            </div>
+        </div>
+
+        <!-- Prompt -->
+        <div class="input-group">
+            <label>📝 Décrivez l'image à générer (IA)</label>
+            <textarea id="prompt" rows="3" placeholder="Ex: Un dragon volant au-dessus des montagnes enneigées au coucher du soleil, style fantastique, haute qualité">Un magnifique coucher de soleil sur une plage tropicale avec des palmiers, style photoréaliste</textarea>
+        </div>
+
+        <!-- Bouton Générer Image -->
+        <button class="btn-primary" id="generateImageBtn" onclick="generateImage()">
+            🖼️ Générer l'image par IA
+        </button>
+
+        <!-- Texte Overlay -->
+        <div class="input-group">
+            <label>✍️ Texte à superposer sur la vidéo</label>
+            <input type="text" id="textOverlay" placeholder="Votre texte animé ici" value="Magnifique !">
+        </div>
+
+        <!-- Audio -->
+        <div class="input-group">
+            <label>🎵 Audio de fond (optionnel)</label>
+            <input type="file" id="audioInput" accept="audio/*" style="width: 100%; padding: 10px; border: 2px solid #e0e0e0; border-radius: 10px;">
+        </div>
+
+        <!-- Bouton Générer Vidéo -->
+        <button class="btn-success" id="generateVideoBtn" onclick="generateVideo()" disabled>
+            🎬 Générer la vidéo
+        </button>
+
+        <!-- Bouton Télécharger -->
+        <button class="btn-outline" id="downloadBtn" onclick="downloadVideo()" style="display: none;">
+            📥 Télécharger la vidéo
+        </button>
+
+        <!-- Statut -->
+        <div class="status" id="status"></div>
+    </div>
+
+    <script>
+        let generatedImageUrl = null;
+        let currentVideoUrl = null;
+        let currentAudioUrl = null;
+
+        // ==================== GÉNÉRATION D'IMAGE PAR IA ====================
+        async function generateImage() {
+            const prompt = document.getElementById('prompt').value.trim();
+            
+            if (!prompt) {
+                showStatus('Veuillez entrer un prompt', 'error');
+                return;
+            }
+
+            const button = document.getElementById('generateImageBtn');
+            button.disabled = true;
+            button.textContent = '⏳ Génération en cours...';
+            showStatus('Génération de l\'image par IA...', 'info');
+
+            try {
+                // Utilisation de Pollinations.ai (GRATUIT, aucune clé API requise)
+                const encodedPrompt = encodeURIComponent(prompt);
+                const imageUrl = `https://image.pollinations.ai/prompt/${encodedPrompt}?width=1024&height=1024&seed=${Math.floor(Math.random() * 100000)}&nologo=true`;
+                
+                // Charger l'image
+                const img = new Image();
+                img.crossOrigin = 'anonymous';
+                
+                img.onload = function() {
+                    // Convertir en data URL pour éviter les problèmes CORS
+                    const canvas = document.createElement('canvas');
+                    canvas.width = img.width;
+                    canvas.height = img.height;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0);
+                    generatedImageUrl = canvas.toDataURL('image/jpeg', 0.9);
+                    
+                    // Afficher l'image
+                    const previewImg = document.getElementById('generatedImage');
+                    previewImg.src = generatedImageUrl;
+                    previewImg.classList.remove('hidden');
+                    document.getElementById('placeholder').classList.add('hidden');
+                    document.getElementById('videoPreview').classList.add('hidden');
+                    
+                    button.disabled = false;
+                    button.textContent = '🖼️ Générer l\'image par IA';
+                    document.getElementById('generateVideoBtn').disabled = false;
+                    
+                    showStatus('✅ Image générée avec succès !', 'success');
+                };
+                
+                img.onerror = function() {
+                    // Fallback si l'API est inaccessible
+                    showStatus('❌ Erreur de génération. Essayez un autre prompt.', 'error');
+                    button.disabled = false;
+                    button.textContent = '🖼️ Générer l\'image par IA';
+                };
+                
+                img.src = imageUrl;
+                
+            } catch (error) {
+                console.error('Erreur:', error);
+                showStatus('❌ Erreur: ' + error.message, 'error');
+                button.disabled = false;
+                button.textContent = '🖼️ Générer l\'image par IA';
+            }
+        }
+
+        // ==================== GÉNÉRATION VIDÉO ====================
+        async function generateVideo() {
+            if (!generatedImageUrl) {
+                showStatus('Générez d\'abord une image', 'error');
+                return;
+            }
+
+            const textOverlay = document.getElementById('textOverlay').value.trim();
+            const audioFile = document.getElementById('audioInput').files[0];
+            
+            const button = document.getElementById('generateVideoBtn');
+            button.disabled = true;
+            button.textContent = '⏳ Génération de la vidéo...';
+            showStatus('Création de la vidéo...', 'info');
+
+            try {
+                const canvas = document.createElement('canvas');
+                canvas.width = 1024;
+                canvas.height = 1024;
+                const ctx = canvas.getContext('2d');
+                
+                // Charger l'image générée
+                const img = new Image();
+                img.src = generatedImageUrl;
+                
+                await new Promise((resolve, reject) => {
+                    img.onload = resolve;
+                    img.onerror = reject;
+                });
+                
+                // Créer le stream vidéo
+                const stream = canvas.captureStream(30);
+                
+                // Ajouter l'audio si présent
+                if (audioFile) {
+                    currentAudioUrl = URL.createObjectURL(audioFile);
+                    const audio = new Audio(currentAudioUrl);
+                    audio.loop = true;
+                    
+                    try {
+                        await audio.play();
+                        const audioStream = audio.captureStream();
+                        audioStream.getAudioTracks().forEach(track => {
+                            stream.addTrack(track);
+                        });
+                    } catch (e) {
+                        console.log('Audio non disponible');
+                    }
+                }
+                
+                // Configurer MediaRecorder
+                const mediaRecorder = new MediaRecorder(stream, {
+                    mimeType: 'video/webm;codecs=vp9',
+                    videoBitsPerSecond: 8000000
+                });
+                
+                const chunks = [];
+                
+                mediaRecorder.ondataavailable = (event) => {
+                    if (event.data.size > 0) {
+                        chunks.push(event.data);
+                    }
+                };
+                
+                mediaRecorder.onstop = () => {
+                    const blob = new Blob(chunks, { type: 'video/webm' });
+                    currentVideoUrl = URL.createObjectURL(blob);
+                    
+                    // Afficher la vidéo
+                    const videoPreview = document.getElementById('videoPreview');
+                    videoPreview.src = currentVideoUrl;
+                    videoPreview.classList.remove('hidden');
+                    document.getElementById('generatedImage').classList.add('hidden');
+                    
+                    button.disabled = false;
+                    button.textContent = '🎬 Générer la vidéo';
+                    document.getElementById('downloadBtn').style.display = 'block';
+                    
+                    showStatus('✅ Vidéo générée avec succès !', 'success');
+                };
+                
+                mediaRecorder.start();
+                
+                // Animer pendant 5 secondes
+                const duration = 5;
+                const fps = 30;
+                const totalFrames = duration * fps;
+                
+                for (let frame = 0; frame < totalFrames; frame++) {
+                    const progress = frame / totalFrames;
+                    
+                    // Effet Ken Burns (zoom lent)
+                    const zoom = 1 + progress * 0.15;
+                    const offsetX = (canvas.width * zoom - canvas.width) / 2;
+                    const offsetY = (canvas.height * zoom - canvas.height) / 2;
+                    
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+                    ctx.drawImage(img, -offsetX, -offsetY, canvas.width * zoom, canvas.height * zoom);
+                    
+                    // Ajouter le texte avec animation
+                    if (textOverlay) {
+                        const alpha = progress < 0.15 ? progress / 0.15 : 
+                                     progress > 0.85 ? (1 - progress) / 0.15 : 1;
+                        
+                        ctx.font = 'bold 72px Arial';
+                        ctx.textAlign = 'center';
+                        ctx.shadowColor = 'black';
+                        ctx.shadowBlur = 15;
+                        ctx.fillStyle = `rgba(255, 255, 255, ${alpha})`;
+                        ctx.fillText(textOverlay, canvas.width / 2, canvas.height - 100);
+                    }
+                    
+                    await sleep(1000 / fps);
+                }
+                
+                mediaRecorder.stop();
+                
+            } catch (error) {
+                console.error('Erreur:', error);
+                showStatus('❌ Erreur: ' + error.message, 'error');
+                button.disabled = false;
+                button.textContent = '🎬 Générer la vidéo';
+            }
+        }
+
+        // ==================== TÉLÉCHARGEMENT ====================
+        function downloadVideo() {
+            if (!currentVideoUrl) {
+                showStatus('Générez d\'abord une vidéo', 'error');
+                return;
+            }
+            
+            const link = document.createElement('a');
+            link.href = currentVideoUrl;
+            link.download = 'video_ia.webm';
+            link.click();
+            
+            showStatus('✅ Téléchargement démarré !', 'success');
+        }
+
+        // ==================== UTILITAIRES ====================
+        function showStatus(message, type) {
+            const status = document.getElementById('status');
+            status.textContent = message;
+            status.className = 'status show';
+            
+            if (type === 'success') {
+                status.classList.add('status-success');
+            } else if (type === 'error') {
+                status.classList.add('status-error');
+            } else {
+                status.classList.add('status-info');
+            }
+            
+            setTimeout(() => {
+                status.classList.remove('show');
+            }, 5000);
+        }
+
+        function sleep(ms) {
+            return new Promise(resolve => setTimeout(resolve, ms));
+        }
+    </script>
+</body>
+</html>
